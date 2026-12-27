@@ -1,0 +1,25 @@
+name: Local QA
+on:
+  pull_request:
+  push:
+    branches: [main, engineering-import]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify source and repository hygiene
+        run: |
+          python3 scripts/check_repository.py
+          sha256sum -c SHA256SUMS
+      - name: Run mocked tests, adversarial checks and scaling checks
+        run: |
+          node --version
+          node 07_Automated_Tests/run-all-tests.mjs
+          node 07_Automated_Tests/suites/audit-edge.js
+          node 07_Automated_Tests/suites/audit-scaling.mjs
