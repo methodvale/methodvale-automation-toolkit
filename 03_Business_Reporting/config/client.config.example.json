@@ -1,0 +1,15 @@
+{
+  "tenantId": "client-example-p03",
+  "clientName": "Example Client Co.",
+  "productCode": "P03",
+  "version": "1.0.0",
+  "environment": "TEST",
+  "timezone": "Asia/Kolkata",
+  "managerEmail": "manager@example-client.com",
+  "allowedAdmins": [
+    "owner@example-client.com",
+    "manager@example-client.com"
+  ],
+  "quotaReserveFloor": 15,
+  "enableExternalAutoSend": false
+}

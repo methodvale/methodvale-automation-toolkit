@@ -1,0 +1,11 @@
+{
+  "releaseLine": "2026.12",
+  "sharedCoreVersion": "1.2.0",
+  "products": {
+    "P01": { "name": "Lead Capture Automation", "version": "1.2.0", "status": "READY_FOR_CONTROLLED_DELIVERY" },
+    "P02": { "name": "Google Sheets Mini CRM", "version": "1.0.0", "status": "STAGING_VERIFIED" },
+    "P03": { "name": "Automated Business Reporting", "version": "1.0.0", "status": "STAGING_VERIFIED" },
+    "P04": { "name": "Customer Onboarding Automation", "version": "1.0.0", "status": "STAGING_VERIFIED" },
+    "P05": { "name": "Lead Follow-Up Management", "version": "1.0.0", "status": "STAGING_VERIFIED" }
+  }
+}

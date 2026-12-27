@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Methodvale P02 — Google Sheets Mini CRM Demo</title>
+  <style>
+    :root { --bg:#F6F8F6; --card:#FFF; --ink:#14231B; --muted:#5B6B62; --brand:#16834B; --border:#DCE4DE; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Inter,-apple-system,sans-serif; background:var(--bg); color:var(--ink); padding:24px; }
+    .wrap { max-width:960px; margin:0 auto; }
+    .hdr { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px; }
+    .badge { background:#D9F3E2; color:#205B3A; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px; margin-bottom:16px; }
+    .btn { background:var(--brand); color:#fff; border:0; padding:8px 14px; border-radius:6px; font-weight:600; cursor:pointer; }
+    table { width:100%; border-collapse:collapse; font-size:13.5px; margin-top:12px; }
+    th, td { text-align:left; padding:9px; border-bottom:1px solid var(--border); }
+    .bar { height:8px; background:#EFF3F0; border-radius:999px; overflow:hidden; margin-top:8px; }
+    .bar > div { height:100%; background:var(--brand); transition:width .2s; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hdr">
+      <div>
+        <h1 style="margin:0;font-size:22px;">P02 — Google Sheets Mini CRM</h1>
+        <div style="color:var(--muted);font-size:13.5px;">Interactive Client Demo · Synthetic Data Only · Built on MVCore</div>
+      </div>
+      <span class="badge">Target Price: $250-$400 USD</span>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <strong>Interactive Workflow State</strong>
+        <button type="button" class="btn" id="btnAction">Simulate Next Action</button>
+      </div>
+      <div class="bar"><div id="prog" style="width:35%;"></div></div>
+      <table>
+        <thead><tr><th>Record ID</th><th>Entity</th><th>Stage / Metric</th><th>Guardrail Status</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </div>
+  <script>
+    (function(){
+      let step = 0;
+      const items = [
+        { id: 'P02-101', entity: 'Synthetic Client Alpha', state: 'Initialized', guard: 'Tenant Isolated' },
+        { id: 'P02-102', entity: 'Synthetic Client Beta', state: 'In Progress', guard: 'Validated & Audited' }
+      ];
+      const states = ['Initialized', 'In Progress', 'Approved / Verified', 'Completed'];
+      const tb = document.getElementById('rows');
+      const prog = document.getElementById('prog');
+      function render(){
+        tb.innerHTML = '';
+        items.forEach(it => {
+          const tr = document.createElement('tr');
+          [it.id, it.entity, it.state, it.guard].forEach(v => {
+            const td = document.createElement('td'); td.textContent = v; tr.appendChild(td);
+          });
+          tb.appendChild(tr);
+        });
+        prog.style.width = Math.min(100, 35 + step * 22) + '%';
+      }
+      document.getElementById('btnAction').addEventListener('click', () => {
+        step = (step + 1) % states.length;
+        items[0].state = states[step];
+        render();
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>

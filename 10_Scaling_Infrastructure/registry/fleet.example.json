@@ -1,0 +1,12 @@
+[
+  { "tenantId": "syn-client-01", "clientName": "Synthetic Client 01", "productCode": "P01", "managerEmail": "ops01@synthetic.example", "environment": "TEST" },
+  { "tenantId": "syn-client-02", "clientName": "Synthetic Client 02", "productCode": "P01", "managerEmail": "ops02@synthetic.example", "environment": "TEST" },
+  { "tenantId": "syn-client-03", "clientName": "Synthetic Client 03", "productCode": "P02", "managerEmail": "ops03@synthetic.example", "environment": "TEST" },
+  { "tenantId": "syn-client-04", "clientName": "Synthetic Client 04", "productCode": "P02", "managerEmail": "ops04@synthetic.example", "environment": "TEST" },
+  { "tenantId": "syn-client-05", "clientName": "Synthetic Client 05", "productCode": "P03", "managerEmail": "ops05@synthetic.example", "environment": "TEST" },
+  { "tenantId": "syn-client-06", "clientName": "Synthetic Client 06", "productCode": "P03", "managerEmail": "ops06@synthetic.example", "environment": "TEST" },
+  { "tenantId": "syn-client-07", "clientName": "Synthetic Client 07", "productCode": "P04", "managerEmail": "ops07@synthetic.example", "environment": "TEST" },
+  { "tenantId": "syn-client-08", "clientName": "Synthetic Client 08", "productCode": "P04", "managerEmail": "ops08@synthetic.example", "environment": "TEST" },
+  { "tenantId": "syn-client-09", "clientName": "Synthetic Client 09", "productCode": "P05", "managerEmail": "ops09@synthetic.example", "environment": "TEST" },
+  { "tenantId": "syn-client-10", "clientName": "Synthetic Client 10", "productCode": "P05", "managerEmail": "ops10@synthetic.example", "environment": "TEST" }
+]

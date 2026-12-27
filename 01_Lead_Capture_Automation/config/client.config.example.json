@@ -1,0 +1,18 @@
+{
+  "tenantId": "client-example-001",
+  "clientName": "Example Studio",
+  "productCode": "P01",
+  "version": "1.2.0",
+  "environment": "TEST",
+  "timezone": "Asia/Kolkata",
+  "managerEmail": "manager@example-client.com",
+  "allowedAdmins": [
+    "owner@example-client.com",
+    "manager@example-client.com"
+  ],
+  "quotaReserveFloor": 15,
+  "webhookSecret": "REPLACE_WITH_32_BYTE_RANDOM_SECRET_IN_SCRIPT_PROPERTIES",
+  "enableExternalAutoSend": false,
+  "alertCooldownMinutes": 15,
+  "dedupeWindowSeconds": 60
+}
