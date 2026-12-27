@@ -1,0 +1,12 @@
+import {provisionClient} from '../../10_Scaling_Infrastructure/cli/provision-client.mjs';
+import {upgradeClient,rollbackClient} from '../../10_Scaling_Infrastructure/cli/upgrade-rollback.mjs';
+import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import assert from 'node:assert/strict';import crypto from 'node:crypto';
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'mv-audit-scale-')), cfg={tenantId:'qa-01',clientName:'QA',productCode:'P01',managerEmail:'qa@example.com',outDir:dir},r=provisionClient(cfg),secrets=new Set,results=[];
+function t(n,fn){try{fn();results.push({name:n,status:'PASS'});console.log('PASS',n)}catch(e){results.push({name:n,status:'FAIL',error:e.message});console.log('FAIL',n,e.message)}}
+const read=(d,f)=>JSON.parse(fs.readFileSync(path.join(d,f)));
+t('10 isolated local bundles unique secret and complete manifest',()=>{for(let i=0;i<10;i++){let q=i===0?r:provisionClient({...cfg,tenantId:'qa-'+String(i+1).padStart(2,'0'),productCode:'P0'+(i%5+1)});let c=read(q.target,'client.config.json');assert.equal(c.environment,'TEST');assert(!secrets.has(c.webhookSecret));secrets.add(c.webhookSecret);for(let f of q.releaseMeta.files)assert.equal(f.sha256,crypto.createHash('sha256').update(fs.readFileSync(path.join(q.target,f.file))).digest('hex'))}assert.equal(secrets.size,10)})
+t('Reprovision refuses secret rotation or overwrite',()=>{let before=read(r.target,'client.config.json');assert.throws(()=>provisionClient(cfg));assert.deepEqual(read(r.target,'client.config.json'),before)})
+t('Production/invalid tenant provisioning blocked',()=>{assert.throws(()=>provisionClient({...cfg,tenantId:'../other'}));assert.throws(()=>provisionClient({...cfg,tenantId:'qa-11',environment:'PROD'}))})
+t('Upgrade rejects cross-tenant candidate',()=>assert.throws(()=>upgradeClient(r.target,path.join(dir,'qa-02'))))
+t('Upgrade rejects tampered candidate without mutation',()=>{let candidate=path.join(dir,'tampered');fs.cpSync(r.target,candidate,{recursive:true});let old=read(r.target,'release.json');fs.appendFileSync(path.join(candidate,old.files[0].file),'tamper');assert.throws(()=>upgradeClient(r.target,candidate));assert.deepEqual(read(r.target,'release.json'),old)})
+let fail=results.filter(x=>x.status==='FAIL').length;console.log(JSON.stringify({pass:results.length-fail,fail,results}));fs.rmSync(dir,{recursive:true,force:true});process.exitCode=fail?1:0;

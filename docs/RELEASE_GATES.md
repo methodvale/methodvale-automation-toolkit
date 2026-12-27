@@ -1,0 +1,11 @@
+# Release gates
+- [x] Original QA1 and V2 archive integrity; reproduce local mock and adversarial tests (2026-12-27).
+- [x] Import minimal necessary engineering source and blank templates under review branch.
+- [ ] GitHub native branch rules and native secret scanning verified; no paid product enrollment.
+- [ ] Review and merge only after CI, source review and secret checks. No production release implied.
+- [ ] Separate authorized client-owned TEST V8 canary, literal/formula and concurrency tests, relay verification and idempotent retries.
+- [ ] Native admin identity, real OAuth/trigger ownership, uninstall and turnover tests.
+- [ ] Native recovery rehearsal including newer-lead reconciliation and access/trigger inventory.
+- [ ] Separate approval for real internal email and measured receipt; no public deployment or external campaign.
+- [ ] P02–P05 scheduling/recovery and exact-content approval gaps addressed; external delivery remains simulation-only.
+- [ ] V2 reconciliation of security regressions; do not merge candidate wholesale.

@@ -7,7 +7,12 @@ credentials*.json
 service-account*.json
 *.pem
 *.key
+*.log
 node_modules/
 __pycache__/
-*.log
 client-data/
+client.config.json
+provisioned_clients/
+backups/
+.backups/
+12_QA_Evidence/logs/

@@ -1,5 +1,2 @@
 # Security policy
-
-Private repository. Do not commit customer data, credentials, access tokens or production configuration. Use least-privilege access and separate customer environments. Store runtime secrets in the relevant platform secret store; restrict Apps Script project editors. Rotate exposed credentials immediately and review access logs. Report suspected vulnerabilities privately to the repository owner.
-
-Authentication, tenant isolation and recovery remain unverified until the engineering source is imported and tested.
+Private engineering repository; no live credentials, customer records or generated per-client configs. See docs/AUTHENTICATION.md for actual controls and limitations. Use least-privilege access and isolated projects, dedicated client workbooks and restricted editors. Rotate any exposed secret and review access logs; report vulnerabilities privately to the repository owner. Do not deploy from this branch. Never add tokens, customer data or production configuration to test evidence.

@@ -1,0 +1,47 @@
+const assert=require('node:assert/strict'),fs=require('fs'),path=require('path'),{createProductSandbox}=require('../../06_Shared_Engineering/runtime/loadGAS')
+const root=path.resolve(__dirname,'../..'), cfg={tenantId:'tenant-a',clientName:'Synthetic',environment:'TEST',managerEmail:'manager@example.com',allowedAdmins:['owner@example.com'],quotaReserveFloor:15,webhookSecret:'a'.repeat(64)}
+function setup(i,opt={}){let d=fs.readdirSync(root).find(x=>x.startsWith('0'+i+'_')),file=fs.readdirSync(path.join(root,d,'src')).find(x=>x.endsWith('.gs')),s=createProductSandbox([path.join(root,d,'src',file)],{activeEmail:'owner@example.com',...opt}),w=s.SpreadsheetApp.getActiveSpreadsheet(),p=s[['','P01LeadCapture','P02MiniCRM','P03BusinessReporting','P04CustomerOnboarding','P05FollowUp'][i]];p.install(w,{...cfg,...(opt.config||{})});return {s,w,p}}
+const lead={submissionId:'A-1',fullName:'Demo',email:'demo@example.com',message:'Test',consent:true}
+const crm={leadId:'A-1',contactName:'Demo',email:'demo@example.com',company:'Demo'}
+const metric={recordId:'M-1',date:'2026-12-01',category:'Demo',metricType:'REVENUE',amount:1}
+const onb={projectId:'P-1',clientName:'Demo',contactEmail:'demo@example.com'}
+const fu={followUpId:'F-1',leadId:'A-1',contactEmail:'demo@example.com',scheduledDate:'2026-12-31',draftSubject:'Demo',draftBody:'Demo'}
+let results=[];function t(name,fn){try{fn();results.push({name,status:'PASS'});console.log('PASS',name)}catch(e){results.push({name,status:'FAIL',error:e.message});console.log('FAIL',name,e.message)}}
+function reject(fn){let r;try{r=fn()}catch(e){return}assert.equal(r.ok,false)}
+t('P01 absent consent',()=>{let {p,w}=setup(1);reject(()=>p.captureEnquiry(w,{...lead,consent:undefined}))})
+t('P01 rejects object name',()=>{let {p,w}=setup(1);reject(()=>p.captureEnquiry(w,{...lead,fullName:{}}))})
+t('P01 rejects unsafe ID',()=>{let {p,w}=setup(1);reject(()=>p.captureEnquiry(w,{...lead,submissionId:'=1+1'}))})
+t('P01 rejects long ID rather than truncating',()=>{let {p,w}=setup(1);reject(()=>p.captureEnquiry(w,{...lead,submissionId:'a'.repeat(81)}))})
+t('P01 formula-like email literal',()=>{let {p,w}=setup(1);assert(p.captureEnquiry(w,{...lead,email:'=a@example.com'}).ok);assert.equal(w.getSheetByName('Lead Tracker').getRange(2,5).getValue(),"'=a@example.com")})
+t('P01 rejects wrong workbook',()=>{let {p,w,s}=setup(1);let other=s._mockState.createWorkbook('other','Other');reject(()=>p.captureEnquiry(other,lead));assert.equal(other.getSheets().length,0)})
+t('P01 install preserves configuration',()=>{let {p,w,s}=setup(1);p.install(w);assert.equal(s.MVConfig.load().tenantId,cfg.tenantId)})
+t('P01 STAGING is no-mail',()=>{let {p,w,s}=setup(1,{config:{environment:'STAGING'}});assert(p.captureEnquiry(w,lead).ok);assert.equal(s._mockState.sentEmails.length,0)})
+t('P01 signed envelope without custom headers',()=>{let {p,w,s}=setup(1);let payload=JSON.stringify({...lead,spamChecked:true,websiteTrap:''}),ts=new Date().toISOString(),sig=s.MVAuth.computeHmacBase64(ts+'.'+payload,cfg.webhookSecret);assert(p.handleWebhookPost(w,{postData:{contents:JSON.stringify({payload,ts,sig})}}).ok)})
+t('P01 rejects signed honeypot',()=>{let {p,w,s}=setup(1);let body=JSON.stringify({...lead,spamChecked:true,websiteTrap:'bot'}),ts=new Date().toISOString(),sig=s.MVAuth.computeHmacBase64(ts+'.'+body,cfg.webhookSecret);reject(()=>p.handleWebhookPost(w,{postData:{contents:body},headers:{'X-MV-Signature':sig,'X-MV-Timestamp':ts}}))})
+t('P01 in-progress response remains retryable',()=>{let {p,w,s}=setup(1);let n=0;const orig=s.MVNotify.sendInternal;s.MVNotify.sendInternal=(...a)=>{if(!n++){let duplicate=p.captureEnquiry(w,lead);assert.equal(duplicate.ok,false);assert.equal(duplicate.retryable,true)}return orig(...a)}; assert(p.captureEnquiry(w,lead).ok)})
+t('P02 duplicate ID with changed email',()=>{let {p,w}=setup(2);assert(p.createLead(w,crm).ok);reject(()=>p.createLead(w,{...crm,email:'other@example.com'}))})
+t('P02 invalid phone rejected',()=>{let {p,w}=setup(2);reject(()=>p.createLead(w,{...crm,phone:'----'}))})
+t('P02 read requires admin',()=>{let {p,w,s}=setup(2);s._mockState.setActiveEmail('intruder@example.com');assert.throws(()=>p.searchLeads(w,{}))})
+t('P03 rejects impossible date',()=>{let {p,w}=setup(3);reject(()=>p.addMetricRecord(w,{...metric,date:'2026-02-31'}))})
+t('P03 rejects blank amount',()=>{let {p,w}=setup(3);reject(()=>p.addMetricRecord(w,{...metric,amount:''}))})
+t('P03 rejects unsafe record ID',()=>{let {p,w}=setup(3);reject(()=>p.addMetricRecord(w,{...metric,recordId:'=1+1'}))})
+t('P03 no mixed currency aggregation',()=>{let {p,w}=setup(3);p.addMetricRecord(w,metric);p.addMetricRecord(w,{...metric,recordId:'M-2',currency:'EUR'});let r=p.generateReport(w,'2026-12-01','2026-12-31');assert(!r.ok||r.kpis.revenue===1)})
+t('P04 stale claim does not append children',()=>{let {p,w,s}=setup(4);s.MVDedupe.reserve(w,s.MVConfig.load(),onb.projectId,{clientName:onb.clientName,contactEmail:onb.contactEmail,packageTier:'standard'});reject(()=>p.startOnboarding(w,onb));assert.equal(w.getSheetByName(p.CLIENTS_TAB).getLastRow(),1)})
+t('P04 invalid project ID',()=>{let {p,w}=setup(4);reject(()=>p.startOnboarding(w,{...onb,projectId:'=1+1'}))})
+t('P05 changed recipient/body conflicts',()=>{let {p,w}=setup(5);assert(p.scheduleFollowUp(w,fu).ok);reject(()=>p.scheduleFollowUp(w,{...fu,contactEmail:'changed@example.com',draftBody:'changed'}))})
+t('P05 no forged approval',()=>{let {p,w}=setup(5);p.scheduleFollowUp(w,fu);w.getSheetByName(p.QUEUE_TAB).getRange(2,9,1,2).setValues([['APPROVED','fake@example.com']]);reject(()=>p.dispatchApprovedFollowUp(w,fu.followUpId))})
+t('Shared export whitespace formula neutralized',()=>{let {s}=setup(1);assert.equal(s.MVExport.csvEscape('  =1+1'),"'  =1+1")})
+t('Shared WAL keys unambiguous',()=>{let {s}=setup(1);assert.notEqual(s.MVNotify.walKey('aa_bb','cc'),s.MVNotify.walKey('aa','bb_cc'))})
+t('Shared installer rejects conflicting schema',()=>{let {p,w,s}=setup(1);w.getSheetByName(p.LEADS_TAB).getRange(1,1).setValue('Wrong');reject(()=>p.install(w,cfg))})
+t('Shared snapshot rejects wrong workbook',()=>{let {s,w}=setup(1), c=s.MVConfig.load(),snap=s.MVBackup.captureSnapshot(w,c),other=s._mockState.createWorkbook('other','Other');assert.throws(()=>s.MVBackup.restoreSnapshot(other,c,snap))})
+t('Shared audit nested secret redaction',()=>{let {s}=setup(1);assert(!JSON.stringify(s.MVAudit.redact({body:{password:'fixture-secret'}})).includes('fixture-secret'))})
+t('Shared no phantom trigger handler P02–P05',()=>{for(let i=2;i<=5;i++){let {s}=setup(i);assert(s._mockState.triggers.every(t=>typeof s[t.getHandlerFunction()]==='function'))}})
+t('P01 quota-held recovery exactly once',()=>{let {p,w,s}=setup(1,{remainingQuota:10,config:{environment:'PROD',enableInternalSend:true}});assert.equal(p.captureEnquiry(w,lead).notificationStatus,'DEFERRED_QUOTA');s._mockState.setQuota(50);assert.equal(p.retryQuotaHeld(w,lead.submissionId).status,'SENT');reject(()=>p.retryQuotaHeld(w,lead.submissionId));assert.equal(s._mockState.sentEmails.length,1)})
+t('P01 ambiguous recovery refused',()=>{let {p,w,s}=setup(1,{failNextMail:true,config:{environment:'PROD',enableInternalSend:true}});assert.equal(p.captureEnquiry(w,lead).notificationStatus,'AMBIGUOUS_SEND');reject(()=>p.retryQuotaHeld(w,lead.submissionId));assert.equal(w.getSheetByName('Lead Tracker').getLastRow(),2)})
+t('P01 injected write/flush failure holds replay',()=>{let {p,w,s}=setup(1);s._mockState.setFailNextSheetWrite(true);reject(()=>p.captureEnquiry(w,lead));let r=p.captureEnquiry(w,lead);assert.equal(r.ok,false);assert.equal(w.getSheetByName('Lead Tracker').getLastRow(),2);assert.equal(s._mockState.sentEmails.length,0)})
+t('P01 public entry point opens bound workbook even if active differs',()=>{let {p,w,s}=setup(1);s._mockState.setActiveWorkbook(s._mockState.createWorkbook('other','Other'));let payload=JSON.stringify({...lead,spamChecked:true,websiteTrap:''}),ts=new Date().toISOString(),sig=s.MVAuth.computeHmacBase64(ts+'.'+payload,cfg.webhookSecret);let res=JSON.parse(s.doPost({postData:{contents:JSON.stringify({payload,ts,sig})}}).getContent());assert(res.ok);assert.equal(w.getSheetByName('Lead Tracker').getLastRow(),2)})
+t('P01 invalid signing secret refused',()=>{let {s}=setup(1);let ts=new Date().toISOString(),body='{}',secret='short';assert(!s.MVAuth.verifyWebhookSignature(body,s.MVAuth.computeHmacBase64(ts+'.'+body,secret),ts,secret,120).ok)})
+t('P04 lock contention excludes writes',()=>{let {p,w,s}=setup(4);s._mockState.setLockBusy(true);reject(()=>p.startOnboarding(w,onb));assert.equal(w.getSheetByName(p.CLIENTS_TAB).getLastRow(),1)})
+t('P05 external delivery hard disabled even when enabled in PROD',()=>{let {p,w,s}=setup(5,{config:{environment:'PROD',enableExternalAutoSend:true}});assert(p.scheduleFollowUp(w,fu).ok);assert(p.approveFollowUp(w,fu.followUpId).ok);assert.equal(p.dispatchApprovedFollowUp(w,fu.followUpId).sendStatus,'SIMULATED_APPROVED_SENT');assert.equal(s._mockState.sentEmails.length,0)})
+t('Snapshot checksum tamper rejected',()=>{let {w,s}=setup(1),c=s.MVConfig.load(),snap=s.MVBackup.captureSnapshot(w,c);snap.sheets['Lead Tracker'][0][0]='altered';assert.throws(()=>s.MVBackup.restoreSnapshot(w,c,snap))})
+const fail=results.filter(r=>r.status==='FAIL').length;console.log(JSON.stringify({pass:results.length-fail,fail,results}));process.exitCode=fail?1:0
