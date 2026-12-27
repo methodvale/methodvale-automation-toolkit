@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Methodvale P01 — Lead Capture Automation Demo</title>
+  <style>
+    :root { --bg:#F6F8F6; --card:#FFF; --ink:#14231B; --muted:#5B6B62; --brand:#16834B; --border:#DCE4DE; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Inter,-apple-system,sans-serif; background:var(--bg); color:var(--ink); padding:24px; }
+    .wrap { max-width:980px; margin:0 auto; }
+    .hdr { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px; }
+    .badge { background:#D9F3E2; color:#205B3A; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+    .grid { display:grid; grid-template-columns:1fr 1.2fr; gap:20px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px; }
+    label { display:block; font-size:13px; font-weight:600; margin:10px 0 4px; }
+    input, textarea, select { width:100%; padding:9px 10px; border:1px solid #C5D2C9; border-radius:6px; font:inherit; font-size:14px; }
+    .btn { margin-top:12px; background:var(--brand); color:#fff; border:0; padding:10px 16px; border-radius:6px; font-weight:600; cursor:pointer; }
+    .btn-sec { background:#EFF3F0; color:var(--ink); margin-left:8px; }
+    table { width:100%; border-collapse:collapse; font-size:13px; margin-top:12px; }
+    th, td { text-align:left; padding:8px; border-bottom:1px solid var(--border); }
+    .log { background:#14231B; color:#D9F3E2; padding:12px; border-radius:8px; font-family:monospace; font-size:12px; margin-top:12px; max-height:160px; overflow:auto; white-space:pre-wrap; }
+    @media (max-width:760px) { .grid { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hdr">
+      <div>
+        <h1 style="margin:0;font-size:22px;">P01 — Lead Capture Automation</h1>
+        <div style="color:var(--muted);font-size:13.5px;">Simulated Interactive Demo · Synthetic Data Only · Zero External Email Sent</div>
+      </div>
+      <span class="badge">Target Price: $150 USD</span>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h2 style="margin:0 0 8px;font-size:16px;">Simulate Enquiry Intake</h2>
+        <form id="f">
+          <label for="sid">Submission ID (replay same ID to test dedupe)</label>
+          <input id="sid" value="SYN-1001" required />
+          <label for="name">Full Name</label>
+          <input id="name" value="Rohan Mehta" required />
+          <label for="email">Email Address</label>
+          <input id="email" value="rohan@example-client.com" required />
+          <label for="msg">Message (try starting with =SUM(1,2) to test formula shield)</label>
+          <textarea id="msg" rows="2">Looking to automate our enquiry spreadsheet and manager alerts.</textarea>
+          <label><input type="checkbox" id="consent" checked style="width:auto;margin-right:6px;" />Explicit Enquiry Consent</label>
+          <button type="submit" class="btn">Capture Lead</button>
+          <button type="button" class="btn btn-sec" id="btnNewId">New ID</button>
+        </form>
+        <div class="log" id="log">Ready. Submit a synthetic enquiry or replay SYN-1001 to verify idempotency.</div>
+      </div>
+      <div class="card">
+        <h2 style="margin:0 0 8px;font-size:16px;">Simulated Lead Tracker &amp; Ledger</h2>
+        <table>
+          <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Status</th><th>Alert</th></tr></thead>
+          <tbody id="tb"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function(){
+      const ledger = new Map();
+      const rows = [];
+      const tb = document.getElementById('tb');
+      const log = document.getElementById('log');
+      function safe(v){ return /^[=+\-@\t\r]/.test(v) ? "'" + v : v; }
+      function writeLog(m){ log.textContent = '[' + new Date().toISOString().slice(11,19) + '] ' + m + '\n' + log.textContent; }
+      function render(){
+        tb.innerHTML = '';
+        rows.forEach(r => {
+          const tr = document.createElement('tr');
+          [r.id, r.name, r.email, r.status, r.alert].forEach(c => {
+            const td = document.createElement('td'); td.textContent = c; tr.appendChild(td);
+          });
+          tb.appendChild(tr);
+        });
+      }
+      document.getElementById('btnNewId').addEventListener('click', () => {
+        document.getElementById('sid').value = 'SYN-' + Math.floor(1000 + Math.random()*9000);
+      });
+      document.getElementById('f').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('sid').value.trim();
+        const name = safe(document.getElementById('name').value.trim());
+        const email = document.getElementById('email').value.trim();
+        const msg = safe(document.getElementById('msg').value.trim());
+        const consent = document.getElementById('consent').checked;
+        if (!consent) return writeLog('REJECTED [VALIDATION_ERROR]: Consent declined.');
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return writeLog('REJECTED [VALIDATION_ERROR]: Invalid email.');
+        if (ledger.has(id)) return writeLog('SUPPRESSED [DUPLICATE]: ' + id + ' already committed (0 duplicate emails).');
+        ledger.set(id, { msg });
+        rows.unshift({ id, name, email, status: 'New', alert: 'SIMULATED_SENT' });
+        writeLog('CAPTURED: ' + id + ' | Stored safely: ' + msg.slice(0,40));
+        render();
+      });
+    })();
+  </script>
+</body>
+</html>
