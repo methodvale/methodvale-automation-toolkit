@@ -16,4 +16,8 @@ import { deduplicateLeads } from './src/leads.mjs';
 console.log(deduplicateLeads([{email:'demo@example.com'}]));
 ```
 
-See SECURITY.md for limitations and CONTRIBUTING.md for contribution rules. Private development; public release and licensing pending owner review. No external adoption claims.
+See SECURITY.md for limitations and CONTRIBUTING.md for contribution rules. Private development; public release pending security review. No external adoption claims.
+
+## License
+
+MIT. See [LICENSE](LICENSE). Run the synthetic demonstration with `node examples/demo.mjs`.
