@@ -8,7 +8,7 @@ export function normalizeEmail(value) {
 }
 export function deduplicateLeads(records) {
   const seen = new Set();
-  const accepted = [], rejected = [];
+  const accepted = [], acceptedIndexes = [], rejected = [];
   for (const [index, record] of records.entries()) {
     const email = normalizeEmail(record?.email);
     if (!email || seen.has(email)) {
@@ -17,6 +17,7 @@ export function deduplicateLeads(records) {
     }
     seen.add(email);
     accepted.push({ ...record, email });
+    acceptedIndexes.push(index);
   }
-  return { accepted, rejected };
+  return { accepted, acceptedIndexes, rejected };
 }

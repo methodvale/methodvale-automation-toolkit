@@ -16,8 +16,17 @@ import { deduplicateLeads } from './src/leads.mjs';
 console.log(deduplicateLeads([{email:'demo@example.com'}]));
 ```
 
+Run the synthetic demonstration with `node examples/demo.mjs`. Both `rejected` and
+`results` use zero-based positions in the original input. The demo rejects the
+empty record at 0 and the duplicate at 2, then reports completion for 1.
+
+`deduplicateLeads` returns `acceptedIndexes` alongside `accepted`. Each
+`acceptedIndexes[i]` gives the original position of `accepted[i]`. Since
+`runBatch` indexes the items passed to it, the [example](examples/process-leads.mjs)
+maps each batch index back through `acceptedIndexes` while preserving row order.
+
 See SECURITY.md for limitations and CONTRIBUTING.md for contribution rules. Private development; public release pending security review. No external adoption claims.
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Run the synthetic demonstration with `node examples/demo.mjs`.
+MIT. See [LICENSE](LICENSE).
